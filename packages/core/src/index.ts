@@ -11,6 +11,7 @@ export * from './checklist.js';
 export * from './counter.js';
 export * from './cover-request.js';
 export * from './labels.js';
+export * from './presence.js';
 export * from './model.js';
 export * from './closes-itself.js';
 export * from './calendar-flags.js';

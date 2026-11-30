@@ -743,3 +743,7 @@ textarea { width: 100%; resize: vertical }
 /* A new label from the activity's menu (2026-11-26), as a new alert in the bell's: a field and a + under the labels. */
 .label-new { display: flex; align-items: center; gap: 4px; padding: 4px 6px 2px; border-top: 1px solid var(--line); margin-top: 4px }
 .label-new input { flex: 1; min-width: 0; min-height: 32px; width: 8em }
+/* Togli beside a person (2026-11-30), and its confirmation on a line of its own. */
+.people li { flex-wrap: wrap; align-items: center }
+.people-side { display: inline-flex; align-items: center; gap: 10px }
+.people-confirm { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px }

@@ -34,6 +34,7 @@ import { Icon } from './icons.js';
 import { TodayTitle } from './TodayTitle.js';
 import { useLinkedWaits } from '../workspace/linkedWaits.js';
 import { useClosesItself } from '../workspace/closesItself.js';
+import { usePresence } from '../workspace/presence.js';
 import { refreshTelegram } from '../telegram/state.js';
 import { onNotificationTap, openedFrom } from './notificationTap.js';
 
@@ -54,6 +55,8 @@ export function Shell() {
   useLinkedWaits();
   // What «Si chiude da sola» closes at the end of its time, when the app is opened after it.
   useClosesItself();
+  // The person's last access to each group, for its page in Noi (2026-11-30).
+  usePresence();
   // An invite link to a Google group opens the Groups tab, where the wizard waits.
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).has('firebase') ? 'groups' : 'agenda'));
   // A tap on a notification (2026-11-19) opens its activity: in the address when the app starts from it, by a message

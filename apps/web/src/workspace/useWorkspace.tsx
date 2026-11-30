@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DomainError, EngineUnavailableError, archive, fail, isLabelSet, isModel } from '@attivita/core';
+import { DomainError, EngineUnavailableError, archive, fail, isLabelSet, isModel, isPresence } from '@attivita/core';
 import type { Activity, ActivityId, AttachmentRef, AttachmentUpload, Engine, Group, GroupId } from '@attivita/core';
 import { instantNow } from '../dates.js';
 import { errorText } from '../labels.js';
@@ -16,11 +16,14 @@ export interface Workspace {
   models: Activity[];
   /** The groups' lists of labels (2026-11-26), hidden as the models. */
   labelSets: Activity[];
+  /** The groups' records of last accesses (2026-11-30), hidden as the models. */
+  presences: Activity[];
   loaded: boolean;
   error: string | null;
   /** One line per engine that cannot be reached right now; the others stay usable. */
   notices: string[];
-  save(a: Activity): Promise<Activity>;
+  /** `quiet`: a failure leaves no error line (a write the person did not ask for, as the last access). */
+  save(a: Activity, quiet?: boolean): Promise<Activity>;
   /** `on` picks the engine for a new group (default: the primary one). */
   saveGroup(g: Group, on?: Engine): Promise<void>;
   reload(): Promise<void>;
@@ -165,7 +168,7 @@ export function useWorkspace(engineList: Engine[]): Workspace {
     return copy;
   }, [slices, updateSlice]);
 
-  const save = useCallback(async (a: Activity) => {
+  const save = useCallback(async (a: Activity, quiet = false) => {
     const source = view.holder.get(a.id);
     let target: Engine | undefined;
     try {
@@ -181,7 +184,7 @@ export function useWorkspace(engineList: Engine[]): Workspace {
         const fresh = (await target.getActivity(a.id)).activity;
         updateSlice(target, s => replaceIn(s, fresh));
       }
-      setError(errorText(e));
+      if (!quiet) setError(errorText(e));
       throw e;
     }
   }, [view, moveAcross, updateSlice]);
@@ -204,9 +207,10 @@ export function useWorkspace(engineList: Engine[]): Workspace {
     engineOf: (groupId: GroupId) => { try { return view.router.forGroup(groupId); } catch { return undefined; } },
     notices: [...new Set([...down].map(unreachableText))],
     // The one place where the models leave the activities: agenda, counts, group pages, Sposta, Scomponi never see them.
-    activities: view.all.filter(a => a.groupId !== null && !isModel(a) && !isLabelSet(a)),
+    activities: view.all.filter(a => a.groupId !== null && !isModel(a) && !isLabelSet(a) && !isPresence(a)),
     models: view.all.filter(a => a.groupId !== null && isModel(a) && a.status === 'open'),
     labelSets: view.all.filter(a => a.groupId !== null && isLabelSet(a)),
+    presences: view.all.filter(a => a.groupId !== null && isPresence(a)),
     drafts: view.all.filter(a => a.groupId === null && a.accountId === primary.account),
   };
 }

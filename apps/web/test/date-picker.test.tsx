@@ -22,6 +22,13 @@ const openMonth = (cal: HTMLElement) => fireEvent.click(within(cal).getByRole('b
  * opens from «Altra data…» and closes on the day chosen: we are not going back to the open month.
  */
 test('testTheMonthStaysClosedUntilAskedFor', () => {
+  // A day in the middle of a month: on the 30th, three days later fell in the next month, off the grid (2026-11-30).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-13T09:00'));
+  try { monthStaysClosed(); } finally { vi.useRealTimers(); }
+});
+
+function monthStaysClosed() {
   const onChange = vi.fn();
   render(<DatePicker label="Scadenza" value="" onChange={onChange} />);
   const cal = screen.getByRole('group', { name: 'Scadenza' });
@@ -31,7 +38,7 @@ test('testTheMonthStaysClosedUntilAskedFor', () => {
   fireEvent.click(within(cal).getByRole('button', { name: dayLabel(addDays(today(), 3)) }));
   expect(onChange).toHaveBeenCalledWith(addDays(today(), 3));
   expect(within(cal).queryByRole('button', { name: 'Mese dopo' })).toBeNull();
-});
+}
 
 /** A day that is none of the shortcuts is written on the chip that opens the month. */
 test('testADayOfOnesOwnIsWrittenOnItsChip', () => {

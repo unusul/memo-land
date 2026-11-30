@@ -56,7 +56,7 @@ test('testClosingWithoutATitleDiscards', async () => {
   pickDate('Scadenza', '2026-11-20');
   userClick('Indietro');
   await screen.findByRole('region', { name: 'Elenco di developers' });
-  expect((await s.primary.listActivities('inv:developers')).map(a => a.title).sort()).toEqual(['Analisi costi']);
+  expect((await s.primary.listActivities('inv:developers')).filter(a => !a.presence).map(a => a.title).sort()).toEqual(['Analisi costi']);
 });
 
 test('testClosingWithATitleSaves', async () => {

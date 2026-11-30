@@ -178,6 +178,8 @@ export interface Activity {
   labels?: string[];
   /** Set on a group's list of labels only: the activity is hidden everywhere and holds the list (see labels.ts). */
   labelSet?: { labels: string[] };
+  /** Set on a group's record of last accesses only (2026-11-30): hidden everywhere, each member's last day. */
+  presence?: { seen: Record<AccountId, LocalDate> };
   /** Set on a list model only: the activity is hidden everywhere and holds the model (see ListModel). */
   model?: ListModel;
   /**

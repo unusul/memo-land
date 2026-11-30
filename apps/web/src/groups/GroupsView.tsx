@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { addMember, can, groupTypeOf, leaveGroup, reopen, roleIn } from '@attivita/core';
-import { anchorOf, sectionLabelOf, shapeOf } from '@attivita/core';
+import { addMember, can, groupTypeOf, leaveGroup, removeMember, reopen, roleIn } from '@attivita/core';
+import { anchorOf, lastSeen, sectionLabelOf, shapeOf } from '@attivita/core';
+import { shortDay } from '../activity/DatePicker.js';
 import type { Activity, Group, GroupType, Role, Shape } from '@attivita/core';
 import { waitingIn } from './listGroup.js';
 import { KIND_COLOR } from '../agenda/AgendaView.js';
@@ -196,6 +197,7 @@ function GroupManage({ group: g, onBack, onArchive, bar, problem: outer }: { gro
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('member');
   const [leaving, setLeaving] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const choose = (icon: Parameters<typeof setIcon>[2]) => { setIcon(session.account, g.id, icon); setPicking(false); };
   const [problem, setProblem] = useState<string | null>(null);
@@ -203,6 +205,10 @@ function GroupManage({ group: g, onBack, onArchive, bar, problem: outer }: { gro
   const mine = roleIn(g, account);
   const owner = g.kind === 'invite' && mine === 'owner';
   const canLeave = g.kind !== 'personal' && g.ownerId !== account;
+  const seen = lastSeen(ws.presences, g.id);
+  /** Who may be taken out by the person: not the owner, not oneself (that is «Esci dal gruppo»). */
+  const removable = (m: string) => m !== account && m !== g.ownerId && can(g, account, 'removeMember');
+  const seeing = g.kind !== 'personal' && mine !== undefined && mine !== 'guest';
 
   async function invite(e: React.FormEvent, close: () => void) {
     e.preventDefault();
@@ -213,6 +219,22 @@ function GroupManage({ group: g, onBack, onArchive, bar, problem: outer }: { gro
   async function retype(t: GroupType) {
     const { type: _old, ...rest } = g;
     try { await ws.saveGroup(t === 'list' ? { ...rest, type: t } : rest); setProblem(null); } catch (err) { setProblem(errorText(err)); }
+  }
+
+  /**
+   * Takes a person out of the group (user's request, 2026-11-30), after a confirmation: an invite never taken up too,
+   * since an invite puts the person among the members at once. Their activities become free, as when one leaves.
+   */
+  async function remove(m: string) {
+    try {
+      const { group, changed } = removeMember(g, m, account, ws.activities.filter(a => a.groupId === g.id), 'tolto dal gruppo', instantNow());
+      for (const a of changed) await ws.save(a);
+      await ws.saveGroup(group);
+      setRemoving(null);
+      setProblem(null);
+    } catch (err) {
+      setProblem(errorText(err));
+    }
   }
 
   async function leave() {
@@ -251,7 +273,23 @@ function GroupManage({ group: g, onBack, onArchive, bar, problem: outer }: { gro
       </>}
       <p className="label">Persone</p>
       <ul className="people">
-        {Object.entries(g.members).map(([m, r]) => <li key={m}><span>{m === account ? youName(m) : shortName(m)}</span><span className="muted small">{ROLE_LABEL[r]}</span></li>)}
+        {/* The last access of each member, to the members (user's choices, 2026-11-30); none for a guest, who cannot write it. */}
+        {Object.entries(g.members).map(([m, r]) => (
+          <li key={m}>
+            <span>{m === account ? youName(m) : shortName(m)}</span>
+            <span className="people-side">
+              <span className="muted small">{ROLE_LABEL[r]}{seeing && r !== 'guest' && ` · ${seen[m] ? `ultimo accesso ${shortDay(seen[m]!)}` : 'non ancora entrato'}`}</span>
+              {removable(m) && removing !== m && <button type="button" className="link quiet" aria-label={`Togli ${shortName(m)} dal gruppo`} onClick={() => setRemoving(m)}>Togli</button>}
+            </span>
+            {removing === m && (
+              <span className="people-confirm" role="group" aria-label={`Togli ${shortName(m)}`}>
+                <span className="small">Togli {shortName(m)} da {label}? Le sue attività tornano libere.</span>
+                <button type="button" className="btn primary" onClick={() => void remove(m)}>Togli</button>
+                <button type="button" className="btn" onClick={() => setRemoving(null)}>Annulla</button>
+              </span>
+            )}
+          </li>
+        ))}
       </ul>
       {/* A panel under Invita, over the page (2026-11-16). Annulla closes it keeping what was typed, a press outside does
           nothing (2026-11-17): sending an invite stays a tap of its own. */}
