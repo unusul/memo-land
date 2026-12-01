@@ -16,9 +16,10 @@ import { PIPPO, memorySession, renderWithSession } from './memory-session.js';
 beforeEach(() => {
   localStorage.clear();
   clearFolds();
-  setAgendaMode('month');
+  // The date first: the Calendar opens on today's month (on 2026-12-01 it opened on December).
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-05T08:00'));
+  setAgendaMode('month');
 });
 afterEach(() => { vi.useRealTimers(); setAgendaMode('list'); });
 

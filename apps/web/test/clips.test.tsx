@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { dropLaunchParams } from '../src/shell/Shell.js';
 import { CaptureSheet } from '../src/capture/CaptureSheet.js';
 import { sharedText } from '../src/capture/shared.js';
 import { ClipsSection } from '../src/clips/ClipsSection.js';
@@ -26,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const capture = () => renderWithSession(<ToastHost><CaptureSheet onSaved={vi.fn()} onClose={vi.fn()} shrink={async f => f} /></ToastHost>, memorySession(PIPPO));
+const capture = (onClose = vi.fn()) => renderWithSession(<ToastHost><CaptureSheet onSaved={vi.fn()} onClose={onClose} shrink={async f => f} /></ToastHost>, memorySession(PIPPO));
 
 test('testTheClipboardIsOfferedUnderAnEmptyField', async () => {
   clipboard = 'https://esempio.it/ricetta';
@@ -41,9 +42,12 @@ test('testTheClipboardIsOfferedUnderAnEmptyField', async () => {
 
 test('testDaAppuntiKeepsItAndItIsNotOfferedAgain', async () => {
   clipboard = 'codice del cancello 4521';
-  const view = capture();
+  const onClose = vi.fn();
+  const view = capture(onClose);
   fireEvent.click(within(await screen.findByRole('group', { name: 'Dagli appunti' })).getByRole('button', { name: 'Invia appunti' }));
   expect(clipsOf(PIPPO).map(c => c.text)).toEqual(['codice del cancello 4521']);
+  // The sheet closes, the line at the bottom says where it went (user's bug, 2026-12-01: it stayed open).
+  expect(onClose).toHaveBeenCalledOnce();
   expect(screen.getByRole('status').textContent).toMatch(/Salvato in Appunti/);
   view.unmount();
   capture();
@@ -100,4 +104,15 @@ test('testTheDeviceIsNamedFromItsBrowser', () => {
   expect(deviceKind('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe('telefono');
   expect(deviceKind('Mozilla/5.0 (Linux; Android 14; SM-X710) Safari')).toBe('tablet');
   expect(deviceKind('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130')).toBe('computer');
+});
+
+/**
+ * The shortcut's and Condividi's parameters leave the address once read (user's bug, 2026-12-01): left there, every
+ * reload opened the new draft's sheet again. The others (the demo, an invite link) stay.
+ */
+test('testTheLaunchParametersLeaveTheAddress', () => {
+  window.history.replaceState(null, '', '/?demo=1&capture=1&text=ciao&url=https%3A%2F%2Fx.it');
+  dropLaunchParams();
+  expect(window.location.search).toBe('?demo=1');
+  window.history.replaceState(null, '', '/');
 });

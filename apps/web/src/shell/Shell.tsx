@@ -40,6 +40,15 @@ import { onNotificationTap, openedFrom } from './notificationTap.js';
 
 export type Tab = 'agenda' | 'groups' | 'me' | 'settings' | 'help';
 
+/** The «Nuova bozza» shortcut's and Condividi's parameters taken out of the address, the rest kept. */
+export function dropLaunchParams(): void {
+  const url = new URL(window.location.href);
+  const had = ['capture', 'title', 'text', 'url'].filter(k => url.searchParams.has(k));
+  if (had.length === 0) return;
+  for (const k of had) url.searchParams.delete(k);
+  window.history.replaceState(window.history.state, '', url);
+}
+
 export function Shell() {
   const { primary: engine, outbox, account, demo, signOut, prefs, personalGroupId, telegram } = useSession();
   // The bar, the groups' icons and the theme follow the account across devices.
@@ -73,6 +82,9 @@ export function Shell() {
   // A text or a link shared from another app (Condividi, Android): the capture opens with it in the field.
   const [shared] = useState(() => sharedText(new URLSearchParams(window.location.search)));
   const [capturing, setCapturing] = useState(() => new URLSearchParams(window.location.search).has('capture') || shared !== undefined);
+  // Read once, then out of the address (user's bug, 2026-12-01): left there, every reload of the app (an update, the
+  // phone bringing it back) opened the new draft's sheet again, with the shared text in it.
+  useEffect(() => { dropLaunchParams(); }, []);
 
   // What is still in the outbox: drafts waiting for the network, and drafts the server refused.
   const [queue, setQueue] = useState<OutboxEntry[]>([]);

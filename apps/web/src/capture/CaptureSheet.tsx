@@ -7,6 +7,7 @@ import { deviceKind, lastClip, noteLastClip, readClipboard } from '../clips/devi
 import { enqueueDraft, flushOutbox } from '../offline/outbox.js';
 import type { QueuedFile } from '../offline/outbox.js';
 import { useSession } from '../session/SessionContext.js';
+import { useToast } from '../shell/toast.js';
 import { useWs } from '../workspace/useWorkspace.js';
 import { AttachMenu } from './AttachMenu.js';
 import { shrinkImage } from './images.js';
@@ -34,18 +35,23 @@ export function CaptureSheet({ onSaved, onClose, shrink = shrinkImage, shared }:
   // What the device's clipboard holds, offered under the field (user's choices, 2026-11-17): the field stays empty, as
   // filling it meant clearing it each time something else was to be written; not offered again once used or saved.
   const [clip, setClip] = useState('');
-  const [kept, setKept] = useState(false);
+  const toast = useToast();
   useEffect(() => {
     if (shared) return;
     let gone = false;
     void readClipboard().then(t => { if (!gone && t && t !== lastClip()) setClip(t.slice(0, MAX_CLIP_CHARS)); });
     return () => { gone = true; };
   }, [shared]);
-  /** «Invia appunti»: the text into the person's Appunti, on every device, for 7 days. */
+  /**
+   * «Invia appunti»: the text into the person's Appunti, on every device, for 7 days; the sheet closes, as after Salva,
+   * and the line at the bottom says where it went (user's bug, 2026-12-01: the sheet stayed open, «Salvato in Appunti»
+   * inside it).
+   */
   function keepClip(t: string) {
     addClip(account, { id: newId(), text: t.slice(0, MAX_CLIP_CHARS), at: instantNow(), from: deviceKind() });
     noteLastClip(t);
-    setKept(true);
+    toast({ text: 'Salvato in Appunti: lo trovi in Io, per 7 giorni.' });
+    onClose();
   }
   const [files, setFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -101,21 +107,20 @@ export function CaptureSheet({ onSaved, onClose, shrink = shrinkImage, shared }:
             <span className="clip-text">Dagli appunti: «{clip.length > 80 ? `${clip.slice(0, 80)}…` : clip}»</span>
             <span className="btns">
               {/* Two, in this order (user's choice, 2026-11-18; before, «Usa» then «Da appunti»). */}
-              <button type="button" className="btn" onClick={() => { keepClip(clip); setClip(''); }}>Invia appunti</button>
+              <button type="button" className="btn" onClick={() => keepClip(clip)}>Invia appunti</button>
               <button type="button" className="btn" onClick={() => { setText(clip); noteLastClip(clip); setClip(''); }}>Usa qui</button>
             </span>
           </div>
         )}
         {files.length > 0 && <ul className="attachments">{files.map((f, i) => <li key={i}>{f.name} <button type="button" className="link" aria-label={`Togli ${f.name}`} onClick={() => setFiles(l => l.filter((_, j) => j !== i))}>togli</button></li>)}</ul>}
         {notice && <p className="error" role="alert">{notice}</p>}
-        {kept && <p className="muted small" role="status">Salvato in Appunti: lo trovi in Io, per 7 giorni.</p>}
         <div className="btns">
           <AttachMenu className="btn" onFiles={f => { setNotice(null); void add(f); }} onProblem={setNotice} />
           {/* The three ways out stay together: on a phone they go under + Allega as one row, on the right. */}
           <span className="btns end">
             <button type="button" className="btn" onClick={onClose}>Annulla</button>
             {/* Something shared from another app may be kept as a clip instead of a draft (user's choice, 2026-11-17). */}
-            {shared && <button type="button" className="btn" disabled={!text.trim()} onClick={() => { keepClip(text.trim()); onClose(); }}>Invia appunti</button>}
+            {shared && <button type="button" className="btn" disabled={!text.trim()} onClick={() => keepClip(text.trim())}>Invia appunti</button>}
             <button type="button" className="btn" disabled={saving || (!text.trim() && files.length === 0)} onClick={e => void save(e, true)}>In evidenza</button>
             <button type="submit" className="btn primary" disabled={saving || (!text.trim() && files.length === 0)}>Salva</button>
           </span>
