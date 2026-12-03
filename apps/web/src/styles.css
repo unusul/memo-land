@@ -708,6 +708,14 @@ textarea { width: 100%; resize: vertical }
 .vault-entry .t { font-weight: 600; overflow-wrap: anywhere }
 .vault-entry .v { min-width: 0; color: var(--muted); font-family: ui-monospace, monospace; overflow-wrap: anywhere }
 .vault-actions { display: inline-flex; gap: 4px }
+/* On a phone the value goes under its title (user's choice, 2026-12-03): beside the title and the four buttons it was
+   left a sliver, and the hidden value's dots broke two per line into a column. */
+@media (max-width: 599.98px) {
+  .vault-list { grid-template-columns: minmax(0, 1fr) auto }
+  .vault-entry .t { grid-column: 1; grid-row: 1 }
+  .vault-entry .v { grid-column: 1; grid-row: 2 }
+  .vault-actions { grid-column: 2; grid-row: 1 / span 2 }
+}
 .vault-search { min-height: 36px }
 .vault-pager { display: flex; align-items: center; justify-content: center; gap: 8px }
 .vault-pager .prev svg { transform: rotate(180deg) }
