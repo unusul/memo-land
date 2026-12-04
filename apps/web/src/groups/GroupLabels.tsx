@@ -15,7 +15,8 @@ export function useGroupLabels(groupId: string | null): string[] {
 
 /** The button that opens and closes a group's labels where its sections are (user's choice, 2026-12-04). */
 export function LabelsButton({ open, onToggle }: { open: boolean; onToggle(): void }) {
-  return <button type="button" className="btn" aria-expanded={open} onClick={onToggle}>Etichette</button>;
+  // An icon beside the pencil (user's choice, 2026-12-04), as the group's other small buttons.
+  return <button type="button" className="icon-choice small" aria-label="Etichette" title="Etichette" aria-expanded={open} onClick={onToggle}><Icon name="tag" /></button>;
 }
 
 /**

@@ -4,6 +4,7 @@ import { DraftsView } from '../drafts/DraftsView.js';
 import { ClipsSection } from '../clips/ClipsSection.js';
 import type { Group } from '@attivita/core';
 import { GroupLabels, LabelsButton } from '../groups/GroupLabels.js';
+import { GroupName } from '../groups/GroupName.js';
 import { ClosedLists, GroupList, groupName } from '../groups/GroupsView.js';
 import { errorCodeText } from '../labels.js';
 import type { OutboxEntry } from '../offline/outbox.js';
@@ -17,13 +18,12 @@ import { VaultSection } from '../vault/VaultSection.js';
  */
 function PersonalGroup({ group: g, onOpen }: { group: Group; onOpen(t: OpenTarget): void }) {
   const ws = useWs();
+  const { account } = useSession();
   const [labelsOpen, setLabelsOpen] = useState(false);
   return (
     <div className="stack">
-      <header className="row">
-        <h3>{groupName(g)}</h3>
-        <LabelsButton open={labelsOpen} onToggle={() => setLabelsOpen(v => !v)} />
-      </header>
+      <GroupName group={g} label={groupName(g)} account={account} level="h3"
+        after={<LabelsButton open={labelsOpen} onToggle={() => setLabelsOpen(v => !v)} />} />
       {labelsOpen && <GroupLabels group={g} />}
       <GroupList label={groupName(g)} group={g} activities={ws.activities.filter(a => a.groupId === g.id && a.status === 'open')} onOpen={onOpen} />
     </div>

@@ -9,7 +9,7 @@ import { useWs } from '../workspace/useWorkspace.js';
  * A group's name as a heading, with a pencil to rename it where the person may: the owner of an invite group, as both
  * engines allow. A domain group is named after its domain; the personal group is not renamed.
  */
-export function GroupName({ group: g, label, account, level }: { group: Group; label: string; account: AccountId; level: 'h2' | 'h3' }) {
+export function GroupName({ group: g, label, account, level, after }: { group: Group; label: string; account: AccountId; level: 'h2' | 'h3'; after?: React.ReactNode }) {
   const ws = useWs();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(g.name);
@@ -27,6 +27,7 @@ export function GroupName({ group: g, label, account, level }: { group: Group; l
       <span className="group-name">
         <Heading>{label}</Heading>
         {mayRename && <button className="icon-choice small" aria-label={`Rinomina ${label}`} title="Rinomina" onClick={() => { setName(g.name); setEditing(true); }}><Icon name="edit" /></button>}
+        {after}
       </span>
     );
   }

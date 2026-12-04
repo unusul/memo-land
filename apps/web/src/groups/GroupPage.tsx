@@ -25,10 +25,10 @@ export function GroupPage({ groupId, onOpen }: { groupId: string; onOpen(t: Open
   return (
     <section aria-labelledby="group-h" className="stack">
       <header className="row" id="group-h">
-        <GroupName group={g} label={label} account={me} level="h2" />
+        {/* The labels where their sections are, beside the pencil (user's choices, 2026-12-04); a list group has no sections. */}
+        <GroupName group={g} label={label} account={me} level="h2"
+          after={activities && <LabelsButton open={labelsOpen} onToggle={() => setLabelsOf(labelsOpen ? null : g.id)} />} />
         <span className="pills"><span className="pill">{KIND_LABEL[g.kind]}</span><ManagedBy groupId={g.id} /></span>
-        {/* The labels where their sections are (user's choice, 2026-12-04); a list group has no sections. */}
-        {activities && <LabelsButton open={labelsOpen} onToggle={() => setLabelsOf(labelsOpen ? null : g.id)} />}
       </header>
       {labelsOpen && <GroupLabels group={g} />}
       {g.archived && <p className="muted small">Gruppo archiviato: si legge soltanto. Lo riapre il proprietario, da Noi.</p>}

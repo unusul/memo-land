@@ -80,6 +80,7 @@ test('testTheLabelsOnTheGroupsPage', async () => {
   const s = memorySession();
   const { unmount } = renderWithSession(<GroupPage groupId="domain:altereos.com" onOpen={() => undefined} />, s);
   const button = await screen.findByRole('button', { name: 'Etichette' });
+  expect(button.closest('.group-name')).toBeTruthy(); // an icon beside the name and its pencil (2026-12-04)
   expect(screen.queryByRole('region', { name: /Etichette di/ })).toBeNull();
   fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('true');

@@ -15,6 +15,8 @@ const SHELL_PATHS = {
   up: <path d="M12 19.5v-15M6 10.5l6-6 6 6" />,
   down: <path d="M12 4.5v15M6 13.5l6 6 6-6" />,
   edit: <><path d="M4 20h4.5L19.5 9a2.1 2.1 0 0 0-3-3L5.5 17z" /><path d="M14.5 8l3 3" /></>,
+  /* A group's labels (2026-12-04): a price tag with its hole. */
+  tag: <><path d="M3.5 4.5v6.3a2 2 0 0 0 .6 1.4l8.2 8.2a2 2 0 0 0 2.8 0l5.4-5.4a2 2 0 0 0 0-2.8L12.3 4.1a2 2 0 0 0-1.4-.6H4.5a1 1 0 0 0-1 1z" /><circle cx="8" cy="8" r="1.5" /></>,
   invite: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M18.5 8v6M15.5 11h6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   /* Open a link (2026-11-18): a box with an arrow going out. */
