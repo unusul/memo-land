@@ -239,8 +239,17 @@ export function rowAlerted(it: AgendaItem, me: string): boolean {
   return (alertListOf(set, NO_GENERAL) ?? []).length > 0 && alertGoesTo(set?.who, it.assignee, me);
 }
 
+/**
+ * The bell of an activity's row in a group's page (user's request, 2026-12-04): a row there is the activity, not one
+ * time of it, so «Per chi» looks at whose the activity is. Before, the bell showed in the Agenda only.
+ */
+export function activityAlerted(a: Activity, me: string): boolean {
+  const set = alertsOf(me)[a.id];
+  return (alertListOf(set, NO_GENERAL) ?? []).length > 0 && alertGoesTo(set?.who, a.props.assignment?.assignee, me);
+}
+
 /** The bell after the title, small and grey (user's choice, 2026-11-20). */
-const Bell = () => <span className="row-bell" role="img" aria-label="Con avvisi" title="Con avvisi"><Icon name="bell" size={14} /></span>;
+export const Bell = () => <span className="row-bell" role="img" aria-label="Con avvisi" title="Con avvisi"><Icon name="bell" size={14} /></span>;
 
 /**
  * The rows switched by their arrow, by activity and start, for as long as the app stays open (user's choice,

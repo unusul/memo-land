@@ -4,7 +4,7 @@ import { anchorOf, lastSeen, sectionLabelOf, shapeOf } from '@attivita/core';
 import { shortDay } from '../activity/DatePicker.js';
 import type { Activity, Group, GroupType, Role, Shape } from '@attivita/core';
 import { waitingIn } from './listGroup.js';
-import { KIND_COLOR } from '../agenda/AgendaView.js';
+import { Bell, KIND_COLOR, activityAlerted } from '../agenda/AgendaView.js';
 import type { OpenTarget } from '../agenda/AgendaView.js';
 import { whenOf } from '../agenda/when.js';
 import { describeRepeat } from '../activity/timing.js';
@@ -370,6 +370,10 @@ function listMeta(a: Activity, shape: Shape, g: Group, me: string): string {
 /** Every open activity of the group, dated or not, by form: the way to reach ideas and tasks with no date. */
 export function GroupList({ label, group: g, activities, onOpen }: { label: string; group: Group; activities: Activity[]; onOpen(t: OpenTarget): void }) {
   const { account } = useSession();
+  const ws = useWs();
+  useBarPrefs();
+  // The bells are the person's on this group's engine, as the bell's panel keeps them.
+  const me = ws.engineOf(g.id)?.account ?? account;
   // An activity with a label goes under its first label, in the group's order, and there only (user's choices,
   // 2026-11-26); the others under their form, as before.
   const labels = useGroupLabels(g.id);
@@ -398,7 +402,7 @@ export function GroupList({ label, group: g, activities, onOpen }: { label: stri
               return (
                 <li key={a.id}>
                   <button className={`item${a.info ? ' info' : ''}`} style={{ '--grp': a.info ? 'var(--muted)' : KIND_COLOR[g.kind] } as React.CSSProperties} onClick={() => onOpen({ activityId: a.id })}>
-                    <span className="bar" /><span><span className="t">{a.title}</span>{a.info && <span className="pill info">info</span>}{a.props.priority === 'high' && <span className="pill high">alta</span>}
+                    <span className="bar" /><span><span className="t">{a.title}</span>{a.info && <span className="pill info">info</span>}{a.props.priority === 'high' && <span className="pill high">alta</span>}{activityAlerted(a, me) && <Bell />}
                       {meta && <><br /><span className="meta">{meta}</span></>}</span>
                     <span className="time">{whenOf(a) ?? ''}</span>
                   </button>

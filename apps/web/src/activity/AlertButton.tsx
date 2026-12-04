@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Activity } from '@attivita/core';
 import { MAX_ACTIVITY_ALERTS, alertListOf, alertsOf, setActivityAlert, useBarPrefs } from '../groups/barPrefs.js';
-import type { AlertAt } from '../groups/barPrefs.js';
+import type { ActivityAlert, AlertAt } from '../groups/barPrefs.js';
 import type { AlertWho } from '@attivita/core';
 import { useSession } from '../session/SessionContext.js';
 import { useBackLayer } from '../shell/back.js';
@@ -75,6 +75,7 @@ export function AlertButton({ activity: a, me, open, setOpen }: { activity: Acti
   const blocked = alertBlock(telegram !== undefined, status, when !== undefined, device === true, a.groupId === null);
   // A date without an hour: alerts on its day, at an hour chosen (2026-11-19).
   const dateOnly = (when?.length ?? 0) <= 10;
+  const hasEnd = a.props.schedule?.end !== undefined;
   const saved = alertsOf(me)[a.id];
   const list = alertListOf(saved, NO_GENERAL) ?? [];
   // The changes wait in the panel and go all together with ✓ (user's request, 2026-11-19), as in the other panels with
@@ -105,7 +106,8 @@ export function AlertButton({ activity: a, me, open, setOpen }: { activity: Acti
           <AlertList list={shown} onRemove={i => change(shown.filter((_, k) => k !== i))}>
             {dateOnly
               ? <AddDayRows full={shown.length >= MAX_ACTIVITY_ALERTS} onAdd={add} />
-              : <AddRows hasEnd={a.props.schedule?.end !== undefined} taken={shown} full={shown.length >= MAX_ACTIVITY_ALERTS} onAdd={add} />}
+              : <AddRows hasEnd={hasEnd} taken={shown} full={shown.length >= MAX_ACTIVITY_ALERTS} onAdd={add} />}
+            <FrequentRows list={frequentAlerts(alertsOf(me), a.id, shown, { dateOnly, hasEnd })} full={shown.length >= MAX_ACTIVITY_ALERTS} onAdd={add} />
           </AlertList>
           <PanelActions disabled={draft === null} onCancel={close} />
           </>}
@@ -220,26 +222,33 @@ function AtRow({ words, full, onAdd }: { words: string; full: boolean; onAdd(): 
   );
 }
 
-/** «[10] [minuti ▾] prima dell'inizio» and its +. */
-function BeforeRow({ of, full, onAdd }: { of: 'start' | 'end'; full: boolean; onAdd(x: AlertAt): void }) {
-  const [n, setN] = useState('10');
-  const [unit, setUnit] = useState<Unit>('min');
+/** «[10] [minuti ▾] prima dell'inizio» and its +; a frequent row starts at its own amount and says so to a reader. */
+function BeforeRow({ of, full, onAdd, before = 10, tag = '' }: { of: 'start' | 'end'; full: boolean; onAdd(x: AlertAt): void; before?: number; tag?: string }) {
+  const [n0, unit0] = amountOf(before);
+  const [n, setN] = useState(n0);
+  const [unit, setUnit] = useState<Unit>(unit0);
   const words = of === 'start' ? "prima dell'inizio" : 'prima della fine';
   const valid = /^[1-9]\d{0,2}$/.test(n);
-  const reset = () => { setN('10'); setUnit('min'); };
+  const reset = () => { setN(n0); setUnit(unit0); };
   return (
-    <li className={n !== '10' || unit !== 'min' ? 'alert-new edited' : 'alert-new'}>
+    <li className={n !== n0 || unit !== unit0 ? 'alert-new edited' : 'alert-new'}>
       <Icon name="bell" size={18} />
       <span className="alert-fields">
-        <input type="text" inputMode="numeric" className="alert-n" aria-label={`Quanto ${words}`} value={n}
+        <input type="text" inputMode="numeric" className="alert-n" aria-label={`Quanto ${words}${tag}`} value={n}
           onChange={e => setN(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-        <MenuSelect<Unit> label={`Unità ${words}`} value={unit} options={UNITS} onChange={setUnit} />
+        <MenuSelect<Unit> label={`Unità ${words}${tag}`} value={unit} options={UNITS} onChange={setUnit} />
         <span>{words}</span>
       </span>
-      <PlusButton words={words} disabled={!valid} full={full} onAdd={() => { onAdd({ of, before: Number(n) * MINUTES[unit] }); reset(); }} />
+      <PlusButton words={`${words}${tag}`} disabled={!valid} full={full} onAdd={() => { onAdd({ of, before: Number(n) * MINUTES[unit] }); reset(); }} />
     </li>
   );
 }
+
+/** Minutes as a row shows them: whole days in days, whole hours in hours, the rest in minutes. */
+const amountOf = (minutes: number): [string, Unit] => {
+  const unit: Unit = minutes % 1440 === 0 ? 'd' : minutes % 60 === 0 ? 'h' : 'min';
+  return [String(minutes / MINUTES[unit]), unit];
+};
 
 /**
  * The open rows of a date without an hour (user's choices, 2026-11-19): «il giorno stesso alle [9:00]» and «[1] giorni
@@ -254,30 +263,82 @@ function AddDayRows({ full, onAdd }: { full: boolean; onAdd(x: AlertAt): void })
   );
 }
 
-function DayRow({ before, full, onAdd }: { before: boolean; full: boolean; onAdd(x: AlertAt): void }) {
-  const [n, setN] = useState('1');
+function DayRow({ before, full, onAdd, days = 1, hour = NEW_DAY_HOUR, tag = '' }: {
+  before: boolean; full: boolean; onAdd(x: AlertAt): void; days?: number; hour?: string; tag?: string;
+}) {
+  const n0 = String(days);
+  const [n, setN] = useState(n0);
   // 10:00 for a new one (user's choice, 2026-11-20); DAY_HOUR stays the hour of an alert saved without one.
-  const [at, setAt] = useState(NEW_DAY_HOUR);
+  const [at, setAt] = useState(hour);
   const words = before ? 'giorni prima' : 'il giorno stesso';
+  const named = `${words}${tag}`;
   const valid = !before || /^[1-9]\d?$/.test(n);
-  const edited = (before && n !== '1') || at !== NEW_DAY_HOUR;
-  const reset = () => { setN('1'); setAt(NEW_DAY_HOUR); };
+  const edited = (before && n !== n0) || at !== hour;
+  const reset = () => { setN(n0); setAt(hour); };
   return (
     <li className={edited ? 'alert-new edited' : 'alert-new'}>
       <Icon name="bell" size={18} />
       <span className="alert-fields">
-        {before && <input type="text" inputMode="numeric" className="alert-n" aria-label="Quanti giorni prima" value={n}
+        {before && <input type="text" inputMode="numeric" className="alert-n" aria-label={`Quanti giorni prima${tag}`} value={n}
           onChange={e => setN(e.target.value.replace(/\D/g, '').slice(0, 2))} />}
         <span>{words} alle</span>
         {/* The hours float over the page as the other menus, a short list that scrolls inside, opening on the hour set
             (user's choice, 2026-11-20). Before, the list opened under its button inside the panel and made it longer:
             then the only menu that did not float (2026-11-19: a menu over the page overflowed the panel, «bruttino» as a
             grid, «così grande» as wide as the panel). */}
-        <PopMenu className="btn select" buttonLabel={`Ora ${words}`} label={`${at.replace(/^0/, '')} ▾`} menuLabel={`Ora ${words}`} menuClass="hours" roomBelow={240}>
+        <PopMenu className="btn select" buttonLabel={`Ora ${named}`} label={`${at.replace(/^0/, '')} ▾`} menuLabel={`Ora ${named}`} menuClass="hours" roomBelow={240}>
           {close => HALF_HOURS.map(([v, t]) => <MenuChoice key={v} label={t} value={v} checked={v === at} onChoose={() => { close(); setAt(v); }} />)}
         </PopMenu>
       </span>
-      <PlusButton words={words} disabled={!valid} full={full} onAdd={() => { onAdd({ of: 'day', before: before ? Number(n) : 0, at }); reset(); }} />
+      <PlusButton words={named} disabled={!valid} full={full} onAdd={() => { onAdd({ of: 'day', before: before ? Number(n) : 0, at }); reset(); }} />
     </li>
+  );
+}
+
+/** How many of the person's most used alerts the panel offers, filled in, under its own rows (user's choice, 2026-12-04). */
+export const FREQUENT_ROWS = 3;
+
+/** What a reader hears after the words of a frequent row, to tell it from the panel's own row of the same kind. */
+const FREQUENT_TAG = ', suggerito';
+
+/** What the panel's own rows start with: an alert equal to one of them is not offered again. */
+const DAY_ROW_STARTS: AlertAt[] = [{ of: 'day', before: 0, at: NEW_DAY_HOUR }, { of: 'day', before: 1, at: NEW_DAY_HOUR }];
+const TIME_ROW_STARTS: AlertAt[] = [{ of: 'start', before: 0 }, { of: 'start', before: 10 }, { of: 'end', before: 0 }, { of: 'end', before: 10 }];
+
+/** A day alert saved without an hour goes off at DAY_HOUR: it is that alert. */
+const withHour = (x: AlertAt): AlertAt => (x.of === 'day' ? { ...x, at: x.at ?? DAY_HOUR } : x);
+const keyOf = (x: AlertAt) => `${x.of}|${x.before}|${x.at ?? ''}`;
+
+/**
+ * The alerts the person set on the most activities, best first (user's choices, 2026-12-04): not those set here, nor
+ * those a row of the panel starts with, nor those that cannot go off here (on a date without an hour only the days; the
+ * end only with an end). `except` is this activity, whose own alerts are in `shown`. Before, only the panel's rows, at
+ * 10 minutes or at 1 day.
+ */
+export function frequentAlerts(all: Record<string, ActivityAlert>, except: string, shown: AlertAt[], fit: { dateOnly: boolean; hasEnd: boolean }): AlertAt[] {
+  const counts = new Map<string, { x: AlertAt; n: number }>();
+  for (const [id, set] of Object.entries(all)) {
+    if (id === except) continue;
+    for (const x of (alertListOf(set, NO_GENERAL) ?? []).map(withHour)) counts.set(keyOf(x), { x, n: (counts.get(keyOf(x))?.n ?? 0) + 1 });
+  }
+  const left = [...shown.map(withHour), ...(fit.dateOnly ? DAY_ROW_STARTS : TIME_ROW_STARTS)];
+  const fits = (x: AlertAt) => (fit.dateOnly ? x.of === 'day' : x.of !== 'end' || fit.hasEnd);
+  return [...counts.values()].filter(({ x }) => fits(x) && !left.some(y => same(x, y)))
+    .sort((p, q) => q.n - p.n || order(p.x, q.x)).slice(0, FREQUENT_ROWS).map(c => c.x);
+}
+
+/**
+ * The person's most used alerts as rows to add, filled in, under the panel's own (user's request, 2026-12-04: «altre
+ * due o tre righe con i campi prepopolati», from what was set so far): changed or not, one + adds it.
+ */
+function FrequentRows({ list, full, onAdd }: { list: AlertAt[]; full: boolean; onAdd(x: AlertAt): void }) {
+  return (
+    <>
+      {/* «Suggeriti» over them, small (user's request, 2026-12-04): before, they followed the panel's rows unnamed. */}
+      {list.length > 0 && <li role="presentation" className="alert-suggested label">Suggeriti</li>}
+      {list.map(x => (x.of === 'day'
+        ? <DayRow key={keyOf(x)} before={x.before > 0} days={x.before || 1} hour={x.at ?? DAY_HOUR} tag={FREQUENT_TAG} full={full} onAdd={onAdd} />
+        : <BeforeRow key={keyOf(x)} of={x.of} before={x.before} tag={FREQUENT_TAG} full={full} onAdd={onAdd} />))}
+    </>
   );
 }

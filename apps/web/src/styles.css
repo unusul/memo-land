@@ -353,6 +353,9 @@ button.d { background: none; border: 0; padding-left: 0; padding-right: 0; font-
 .alert-list li.alert-new { align-items: flex-start }
 .alert-list li.alert-new > svg { margin-top: 9px }
 .alert-list li.alert-new > span:not(.alert-fields) { line-height: 36px }
+/* A small title over the suggested rows (2026-12-04), not a row: no height, line or hover of its own. */
+.alert-list li.alert-suggested { min-height: 0; margin-top: 10px; padding: 0 6px 2px; border-bottom: 0 }
+.alert-list li.alert-suggested:hover { background: none }
 .alert-list li.alert-new .alert-fields { align-items: flex-start }
 .alert-list li.alert-new .alert-fields > span:not(.attach) { line-height: 36px }
 .alert-list li.alert-new .link.plus { margin-top: 2px }

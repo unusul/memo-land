@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AgendaItem } from '@attivita/core';
 import { AgendaView, rowAlerted } from '../src/agenda/AgendaView.js';
+import { GroupPage } from '../src/groups/GroupPage.js';
 import { setActivityAlert } from '../src/groups/barPrefs.js';
 import { PIPPO, PLUTO, inDays, memorySession, renderWithSession } from './memory-session.js';
 
@@ -40,4 +41,17 @@ test('testTheBellShowsAfterTheTitle', async () => {
   const rings = (title: string) => inDays(title).map(t => t.closest('.item')?.querySelector('.row-bell') !== null);
   expect(rings('Controllo backup').every(Boolean)).toBe(true);
   expect(rings('Stato avanzamento').some(Boolean)).toBe(false);
+});
+
+/**
+ * In a group's page too (user's request, 2026-12-04), by the activity: «Controllo backup» is Pippo's and rings with
+ * «Solo mia»; «Stato avanzamento» is nobody's and does not. Before, the bell showed in the Agenda only.
+ */
+test('testTheBellShowsInTheGroupsPage', async () => {
+  setActivityAlert(PIPPO, 'backup', { ...atStart, who: 'mine' });
+  setActivityAlert(PIPPO, 'sal', { ...atStart, who: 'mine' });
+  renderWithSession(<GroupPage groupId="domain:altereos.com" onOpen={() => undefined} />, memorySession(PIPPO));
+  const row = async (title: string) => (await screen.findByText(title)).closest('.item')!;
+  expect((await row('Controllo backup')).querySelector('.row-bell')).not.toBeNull();
+  expect((await row('Stato avanzamento')).querySelector('.row-bell')).toBeNull();
 });

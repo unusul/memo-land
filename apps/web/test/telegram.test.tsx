@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { newActivity } from '@attivita/core';
-import type { Activity, Group } from '@attivita/core';
+import type { Activity, AlertAt, Group } from '@attivita/core';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
-import { alertBlock } from '../src/activity/AlertButton.js';
+import { alertBlock, frequentAlerts } from '../src/activity/AlertButton.js';
 import { alertsOf, setActivityAlert } from '../src/groups/barPrefs.js';
 import { SettingsView } from '../src/settings/SettingsView.js';
 import { Shell } from '../src/shell/Shell.js';
@@ -417,6 +417,49 @@ test('testTheBellOffersStartAndEndOnce', async () => {
   fireEvent.click(within(panel).getByRole('button', { name: 'Aggiungi alla fine' }));
   expect(adds(panel)).toEqual(["Aggiungi prima dell'inizio", 'Aggiungi prima della fine']);
   expect(set(panel)).toEqual(["all'inizio", 'alla fine']);
+});
+
+/**
+ * The alerts set on the most activities, best first, up to three (user's request, 2026-12-04): not those set here, nor
+ * those a row of the panel starts with (10 minutes, the start), nor those that cannot go off here. Before, the panel
+ * offered only its own rows.
+ */
+test('testTheMostUsedAlertsAreOffered', () => {
+  const here = (list: AlertAt[]) => ({ mode: 'here' as const, list });
+  const hour = { of: 'start' as const, before: 60 };
+  const eve = { of: 'day' as const, before: 1, at: '20:00' };
+  const end = { of: 'end' as const, before: 5 };
+  const all = {
+    a: here([hour, eve]), b: here([hour, { of: 'start', before: 10 }]), c: here([hour, eve, end]),
+    d: here([{ of: 'start', before: 30 }]), self: here([{ of: 'start', before: 30 }, { of: 'start', before: 30 }]),
+  };
+  expect(frequentAlerts(all, 'self', [], { dateOnly: false, hasEnd: true })).toEqual([hour, eve, { of: 'start', before: 30 }]);
+  expect(frequentAlerts(all, 'self', [hour], { dateOnly: false, hasEnd: false })).toEqual([eve, { of: 'start', before: 30 }]);
+  expect(frequentAlerts(all, 'self', [], { dateOnly: true, hasEnd: false })).toEqual([eve]);
+  // A day alert saved without an hour is the one at DAY_HOUR, and counts with it.
+  expect(frequentAlerts({ x: here([{ of: 'day', before: 2 }]), y: here([{ of: 'day', before: 2, at: '09:00' }]) }, 'self', [], { dateOnly: true, hasEnd: false }))
+    .toEqual([{ of: 'day', before: 2, at: '09:00' }]);
+});
+
+/** A most used alert is a row filled in under the panel's own: one + adds it, and the row goes as it is in the list. */
+test('testAMostUsedAlertIsAddedWithItsPlus', async () => {
+  localStorage.clear();
+  setActivityAlert(PIPPO, 'one', { mode: 'here', list: [{ of: 'start', before: 60 }] });
+  setActivityAlert(PIPPO, 'two', { mode: 'here', list: [{ of: 'start', before: 60 }] });
+  const backend = benchBackend();
+  backend.activities.set('call', { ...at('call', 'Chiamata', { schedule: { start: '2999-01-01T18:00' } }), groupId: 'inv:developers' });
+  const store = fakeTelegram();
+  store.state = { ...store.state, linked: true };
+  await refreshTelegram(store);
+  renderWithSession(<ActivityDetail activityId="call" onClose={() => undefined} />, { ...memorySession(PIPPO, {}, backend), telegram: store });
+  await screen.findByRole('heading', { name: 'Chiamata' });
+  fireEvent.click(screen.getByRole('button', { name: 'Avvisi' }));
+  const panel = screen.getByRole('dialog', { name: 'Avvisi' });
+  const tag = ", suggerito";
+  expect((within(panel).getByRole('textbox', { name: `Quanto prima dell'inizio${tag}` }) as HTMLInputElement).value).toBe('1');
+  fireEvent.click(within(panel).getByRole('button', { name: `Aggiungi prima dell'inizio${tag}` }));
+  expect(set(panel)).toEqual([alertWords({ of: 'start', before: 60 })]);
+  expect(within(panel).queryByRole('button', { name: `Aggiungi prima dell'inizio${tag}` })).toBeNull();
 });
 
 /**
