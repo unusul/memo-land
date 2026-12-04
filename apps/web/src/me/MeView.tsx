@@ -2,12 +2,33 @@ import { useEffect, useState } from 'react';
 import type { OpenTarget } from '../agenda/AgendaView.js';
 import { DraftsView } from '../drafts/DraftsView.js';
 import { ClipsSection } from '../clips/ClipsSection.js';
+import type { Group } from '@attivita/core';
+import { GroupLabels, LabelsButton } from '../groups/GroupLabels.js';
 import { ClosedLists, GroupList, groupName } from '../groups/GroupsView.js';
 import { errorCodeText } from '../labels.js';
 import type { OutboxEntry } from '../offline/outbox.js';
 import { useSession } from '../session/SessionContext.js';
 import { useWs } from '../workspace/useWorkspace.js';
 import { VaultSection } from '../vault/VaultSection.js';
+
+/**
+ * The personal group's activities, with its labels a button away (2026-12-04): it is not in Noi, so this is the only
+ * place to change them.
+ */
+function PersonalGroup({ group: g, onOpen }: { group: Group; onOpen(t: OpenTarget): void }) {
+  const ws = useWs();
+  const [labelsOpen, setLabelsOpen] = useState(false);
+  return (
+    <div className="stack">
+      <header className="row">
+        <h3>{groupName(g)}</h3>
+        <LabelsButton open={labelsOpen} onToggle={() => setLabelsOpen(v => !v)} />
+      </header>
+      {labelsOpen && <GroupLabels group={g} />}
+      <GroupList label={groupName(g)} group={g} activities={ws.activities.filter(a => a.groupId === g.id && a.status === 'open')} onOpen={onOpen} />
+    </div>
+  );
+}
 
 /** What is only the person's: drafts to sort, the personal group's activities, captures still in the outbox. */
 export function MeView({ onOpen = () => undefined }: { onOpen?(t: OpenTarget): void } = {}) {
@@ -26,12 +47,7 @@ export function MeView({ onOpen = () => undefined }: { onOpen?(t: OpenTarget): v
       {/* Above the drafts (user's choice, 2026-11-17). */}
       <ClipsSection />
       <DraftsView onOpen={onOpen} />
-      {personal.map(g => (
-        <div key={g.id} className="stack">
-          <h3>{groupName(g)}</h3>
-          <GroupList label={groupName(g)} group={g} activities={ws.activities.filter(a => a.groupId === g.id && a.status === 'open')} onOpen={onOpen} />
-        </div>
-      ))}
+      {personal.map(g => <PersonalGroup key={g.id} group={g} onOpen={onOpen} />)}
       {/* The Vault (2026-11-20): titles and values only the person reads, under the personal group. */}
       <VaultSection />
       <ClosedLists onOpen={onOpen} canReopen={a => a.accountId === account || personal.some(g => g.id === a.groupId)}

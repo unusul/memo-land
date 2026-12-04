@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { OpenTarget } from '../agenda/AgendaView.js';
-import { GroupLabels } from './GroupLabels.js';
+import { GroupLabels, LabelsButton } from './GroupLabels.js';
 import { KIND_LABEL } from '../labels.js';
 import { useSession } from '../session/SessionContext.js';
 import { useWs } from '../workspace/useWorkspace.js';
@@ -28,7 +28,7 @@ export function GroupPage({ groupId, onOpen }: { groupId: string; onOpen(t: Open
         <GroupName group={g} label={label} account={me} level="h2" />
         <span className="pills"><span className="pill">{KIND_LABEL[g.kind]}</span><ManagedBy groupId={g.id} /></span>
         {/* The labels where their sections are (user's choice, 2026-12-04); a list group has no sections. */}
-        {activities && <button type="button" className="btn" aria-expanded={labelsOpen} onClick={() => setLabelsOf(labelsOpen ? null : g.id)}>Etichette</button>}
+        {activities && <LabelsButton open={labelsOpen} onToggle={() => setLabelsOf(labelsOpen ? null : g.id)} />}
       </header>
       {labelsOpen && <GroupLabels group={g} />}
       {g.archived && <p className="muted small">Gruppo archiviato: si legge soltanto. Lo riapre il proprietario, da Noi.</p>}

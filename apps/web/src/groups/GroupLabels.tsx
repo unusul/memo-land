@@ -13,6 +13,11 @@ export function useGroupLabels(groupId: string | null): string[] {
   return groupId === null ? [] : groupLabels(ws.labelSets, groupId);
 }
 
+/** The button that opens and closes a group's labels where its sections are (user's choice, 2026-12-04). */
+export function LabelsButton({ open, onToggle }: { open: boolean; onToggle(): void }) {
+  return <button type="button" className="btn" aria-expanded={open} onClick={onToggle}>Etichette</button>;
+}
+
 /**
  * The group's labels on its page in Noi (user's choices, 2026-11-26): one word in lower case each, «memo» from the
  * start; who edits the group's activities adds or takes them away. An activity keeps a label taken away, unseen.

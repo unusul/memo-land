@@ -4,6 +4,7 @@ import { groupLabels, newActivity } from '@attivita/core';
 import type { Activity, Group } from '@attivita/core';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
 import { GroupPage } from '../src/groups/GroupPage.js';
+import { MeView } from '../src/me/MeView.js';
 import { GroupList, GroupsView } from '../src/groups/GroupsView.js';
 import { ToastHost } from '../src/shell/toast.js';
 import { PIPPO, PLUTO, manage, memorySession, renderWithSession } from './memory-session.js';
@@ -91,4 +92,20 @@ test('testTheLabelsOnTheGroupsPage', async () => {
   renderWithSession(<GroupPage groupId="inv:developers" onOpen={() => undefined} />, s);
   await screen.findByRole('heading', { name: 'developers' });
   expect(screen.queryByRole('button', { name: 'Etichette' })).toBeNull();
+});
+
+/** The personal group is not in Noi: its labels are a button away beside its title in Io (2026-12-04). */
+test('testThePersonalLabelsInIo', async () => {
+  const s = memorySession();
+  renderWithSession(<MeView />, s);
+  await screen.findByRole('heading', { name: 'Personale' });
+  const button = screen.getByRole('button', { name: 'Etichette' });
+  fireEvent.click(button);
+  const labels = screen.getByRole('region', { name: 'Etichette di Personale' });
+  fireEvent.change(within(labels).getByRole('textbox', { name: 'Nuova etichetta' }), { target: { value: 'casa' } });
+  fireEvent.click(within(labels).getByRole('button', { name: 'Aggiungi' }));
+  await within(labels).findByText('casa');
+  expect(groupLabels(await s.primary.listActivities(`personal:${PIPPO}`), `personal:${PIPPO}`)).toEqual(['memo', 'casa']);
+  fireEvent.click(button);
+  expect(screen.queryByRole('region', { name: /Etichette di/ })).toBeNull();
 });
