@@ -173,9 +173,9 @@ button.d { background: none; border: 0; padding-left: 0; padding-right: 0; font-
 .pill.high { color: var(--bad); background: var(--bad-soft) }
 /* A label (2026-11-26): a small grey word, no fill, so it does not compete with «alta» or «info». */
 .pill.tag { background: none; border: 1px solid var(--line); font-weight: 500 }
-.group-labels .pills { list-style: none; margin: 0; padding: 0 }
-.group-labels .pill.tag { margin-left: 0; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem }
-.group-labels .pill.tag .link { padding: 0 2px; text-decoration: none; color: var(--muted) }
+.group-labels .label-rows { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px }
+.group-labels .kv-row { justify-content: space-between }
+.group-labels .pill.tag { margin-left: 0; font-size: .85rem }
 /* An information (2026-11-17): grey, to know and not to do. */
 .pill.info { color: var(--muted); background: var(--surface-2) }
 /* Under Ripeti's mode, what it means with the numbers written (2026-11-17). */

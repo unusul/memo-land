@@ -44,6 +44,19 @@ export function addLabel(labels: string[], text: string): string[] {
   return [...labels, label];
 }
 
+/**
+ * The list with `label` moved one place up (-1) or down (+1), as the bottom bar's arrows (user's choice, 2026-12-04);
+ * at an end, or for a label not there, the list as it is.
+ */
+export function moveLabel(labels: readonly string[], label: string, step: -1 | 1): string[] {
+  const at = labels.indexOf(label);
+  const to = at + step;
+  if (at < 0 || to < 0 || to >= labels.length) return [...labels];
+  const next = [...labels];
+  [next[at], next[to]] = [next[to]!, next[at]!];
+  return next;
+}
+
 /** An activity's label switched on or off; no history entry, as the list's ticks. */
 export function toggleLabel(a: Activity, label: string, now: Instant): Activity {
   const had = a.labels ?? [];

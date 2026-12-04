@@ -1,8 +1,9 @@
-import { addLabel, can, groupLabels, labelOf, withGroupLabels } from '@attivita/core';
+import { addLabel, can, groupLabels, labelOf, moveLabel, withGroupLabels } from '@attivita/core';
 import type { Group } from '@attivita/core';
 import { useState } from 'react';
 import { instantNow, newId } from '../dates.js';
 import { errorText } from '../labels.js';
+import { Icon } from '../shell/icons.js';
 import { useSession } from '../session/SessionContext.js';
 import { useWs } from '../workspace/useWorkspace.js';
 
@@ -37,10 +38,17 @@ export function GroupLabels({ group: g }: { group: Group }) {
     <section className="group-labels" aria-label={`Etichette di ${g.name}`}>
       <p className="label">Etichette</p>
       {labels.length === 0 ? <p className="muted small">Nessuna etichetta.</p> : (
-        <ul className="pills" aria-label="Etichette del gruppo">
-          {labels.map(l => (
-            <li key={l} className="pill tag">{l}
-              {editable && <button type="button" className="link" aria-label={`Togli ${l}`} onClick={() => void save(labels.filter(x => x !== l))}>×</button>}
+        <ul className="label-rows" aria-label="Etichette del gruppo">
+          {labels.map((l, i) => (
+            <li key={l} className="kv-row">
+              <span className="pill tag">{l}</span>
+              {editable && (
+                <span className="icon-row">
+                  <button type="button" className="icon-choice small" aria-label={`Sposta su ${l}`} title="Sposta su" disabled={i === 0} onClick={() => void save(moveLabel(labels, l, -1))}><Icon name="up" size={18} /></button>
+                  <button type="button" className="icon-choice small" aria-label={`Sposta giù ${l}`} title="Sposta giù" disabled={i === labels.length - 1} onClick={() => void save(moveLabel(labels, l, 1))}><Icon name="down" size={18} /></button>
+                  <button type="button" className="btn" aria-label={`Togli ${l}`} onClick={() => void save(labels.filter(x => x !== l))}>Togli</button>
+                </span>
+              )}
             </li>
           ))}
         </ul>

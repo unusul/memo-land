@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { groupLabels, newActivity } from '@attivita/core';
 import type { Activity, Group } from '@attivita/core';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
+import { GroupPage } from '../src/groups/GroupPage.js';
 import { GroupList, GroupsView } from '../src/groups/GroupsView.js';
 import { ToastHost } from '../src/shell/toast.js';
 import { PIPPO, PLUTO, manage, memorySession, renderWithSession } from './memory-session.js';
@@ -55,4 +56,39 @@ test('testANewLabelFromTheDetail', async () => {
   fireEvent.click(within(menu).getByRole('button', { name: "Aggiungi l'etichetta" }));
   await waitFor(async () => expect((await s.primary.getActivity('backup')).activity.labels).toEqual(['server']));
   expect(groupLabels(await s.primary.listActivities('domain:altereos.com'), 'domain:altereos.com')).toEqual(['memo', 'server']);
+});
+
+/** The group's order changes with the arrows (user's choice, 2026-12-04), as the bottom bar's; at an end, off. */
+test('testTheArrowsChangeTheGroupsOrder', async () => {
+  const s = memorySession();
+  renderWithSession(<GroupsView />, s);
+  const page = await manage('altereos.com');
+  const labels = within(page).getByRole('region', { name: /Etichette di/ });
+  fireEvent.change(within(labels).getByRole('textbox', { name: 'Nuova etichetta' }), { target: { value: 'casa' } });
+  fireEvent.click(within(labels).getByRole('button', { name: 'Aggiungi' }));
+  await within(labels).findByText('casa');
+  expect(within(labels).getByRole('button', { name: 'Sposta su memo' })).toHaveProperty('disabled', true);
+  expect(within(labels).getByRole('button', { name: 'Sposta giù casa' })).toHaveProperty('disabled', true);
+  fireEvent.click(within(labels).getByRole('button', { name: 'Sposta su casa' }));
+  await waitFor(async () => expect(groupLabels(await s.primary.listActivities('domain:altereos.com'), 'domain:altereos.com')).toEqual(['casa', 'memo']));
+  await waitFor(() => expect([...labels.querySelectorAll('.pill.tag')].map(p => p.textContent)).toEqual(['casa', 'memo']));
+});
+
+/** The labels on the group's page too (user's choice, 2026-12-04), where their sections are; a list group has none. */
+test('testTheLabelsOnTheGroupsPage', async () => {
+  const s = memorySession();
+  const { unmount } = renderWithSession(<GroupPage groupId="domain:altereos.com" onOpen={() => undefined} />, s);
+  const button = await screen.findByRole('button', { name: 'Etichette' });
+  expect(screen.queryByRole('region', { name: /Etichette di/ })).toBeNull();
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(within(screen.getByRole('region', { name: /Etichette di/ })).getByText('memo')).toBeTruthy();
+  fireEvent.click(button);
+  expect(screen.queryByRole('region', { name: /Etichette di/ })).toBeNull();
+  unmount();
+  const g = await s.primary.listGroups().then(gs => gs.find(x => x.id === 'inv:developers')!);
+  await s.primary.saveGroup({ ...g, type: 'list' }, g.version);
+  renderWithSession(<GroupPage groupId="inv:developers" onOpen={() => undefined} />, s);
+  await screen.findByRole('heading', { name: 'developers' });
+  expect(screen.queryByRole('button', { name: 'Etichette' })).toBeNull();
 });

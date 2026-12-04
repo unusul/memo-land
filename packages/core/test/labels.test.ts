@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addLabel, groupLabels, labelOf, labelsIn, sectionLabelOf, toggleLabel, withGroupLabels } from '../src/index.js';
+import { addLabel, groupLabels, labelOf, labelsIn, moveLabel, sectionLabelOf, toggleLabel, withGroupLabels } from '../src/index.js';
 import type { Activity } from '../src/index.js';
 import { base, t1, t2 } from './fixtures.js';
 
@@ -38,4 +38,13 @@ test('testAnActivitysLabels', () => {
   a = toggleLabel(toggleLabel(a, 'casa', t2), 'memo', t2);
   expect(a.labels).toBeUndefined();
   expect(a.updatedAt).toBe(t2);
+});
+
+/** The group's order changes one place at a time (2026-12-04); at an end, or for a label not there, nothing moves. */
+test('testALabelMovesOnePlace', () => {
+  expect(moveLabel(['memo', 'casa', 'spesa'], 'spesa', -1)).toEqual(['memo', 'spesa', 'casa']);
+  expect(moveLabel(['memo', 'casa', 'spesa'], 'memo', 1)).toEqual(['casa', 'memo', 'spesa']);
+  expect(moveLabel(['memo', 'casa'], 'memo', -1)).toEqual(['memo', 'casa']);
+  expect(moveLabel(['memo', 'casa'], 'casa', 1)).toEqual(['memo', 'casa']);
+  expect(moveLabel(['memo'], 'casa', 1)).toEqual(['memo']);
 });
