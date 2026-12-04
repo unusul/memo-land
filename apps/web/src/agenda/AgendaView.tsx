@@ -130,7 +130,7 @@ export function AgendaView({ from = today(), days = 14, onOpen, onAddOn }: {
           kindOf={kindOf} nameOf={nameOf} me={account} onOpen={onOpen} quick={quick} />
       )}
       {attention.overdue.length > 0 && mode === 'list' && (
-        <AttentionList label="Scadute" rows={attention.overdue.map(o => ({ activity: o.activity, groupId: o.groupId, note: `scaduta ${onDay(o.since)}`, when: shortDay(o.since) }))}
+        <AttentionList label="Scadute" rows={attention.overdue.map(o => ({ activity: o.activity, groupId: o.groupId, ...(o.key ? { occurrenceKey: o.key } : {}), note: `scaduta ${onDay(o.since)}`, when: shortDay(o.since) }))}
           kindOf={id => groupOf(id)?.kind} nameOf={id => groupOf(id)?.name} me={account} onOpen={onOpen} quick={quick} />
       )}
       {attention.proposed.length + attention.coverAsks.length > 0 && mode === 'list' && (

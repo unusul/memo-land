@@ -4,7 +4,7 @@ import { newActivity } from '@attivita/core';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
 import { AgendaView, clearFolds } from '../src/agenda/AgendaView.js';
 import { Shell } from '../src/shell/Shell.js';
-import { OSPITE, PIPPO, benchBackend, expandAgendaRows, memorySession, pickDateTime, renderWithSession, userClick } from './memory-session.js';
+import { OSPITE, PIPPO, benchBackend, expandAgendaRows, inDays, memorySession, pickDateTime, renderWithSession, userClick } from './memory-session.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -22,7 +22,7 @@ const openTuesday = (s = memorySession(PIPPO)) => {
   return s;
 };
 const occurrenceRow = () => screen.getByText('Occorrenza').nextElementSibling as HTMLElement;
-const rowsOf = (title: string) => screen.getAllByText(title).map(t => t.closest('.item') as HTMLElement);
+const rowsOf = (title: string) => inDays(title).map(t => t.closest('.item') as HTMLElement);
 
 /** Skipping keeps the occurrence, marked «saltata»; Rimetti brings it back. */
 test('testSkipThisOccurrenceAndPutItBack', async () => {
@@ -118,7 +118,7 @@ test('testAgendaSwipesSkipAndTakeBackDone', async () => {
     fireEvent.pointerUp(el, { clientX: 300 + dx, clientY: 300, pointerId: 1, pointerType: 'touch' });
     fireEvent.click(el);
   };
-  const firstRow = async () => (await screen.findAllByText('Controllo backup'))[0]!.closest('.swipe')!;
+  const firstRow = async () => { await screen.findAllByText('Controllo backup'); return inDays('Controllo backup')[0]!.closest('.swipe')!; };
   swipe(await firstRow(), -150);
   await waitFor(async () => expect((await s.primary.getActivity('backup')).activity.overrides[TUESDAY]).toEqual({ skipped: true }));
   userClick('Annulla');

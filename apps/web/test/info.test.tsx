@@ -5,7 +5,7 @@ import { ActivityDetail } from '../src/activity/ActivityDetail.js';
 import { AgendaView, clearFolds } from '../src/agenda/AgendaView.js';
 import { setAgendaMode } from '../src/agenda/agendaMode.js';
 import { TodayTitle } from '../src/shell/TodayTitle.js';
-import { PIPPO, benchBackend, fromMore, memorySession, renderWithSession } from './memory-session.js';
+import { PIPPO, benchBackend, fromMore, inDays, memorySession, renderWithSession } from './memory-session.js';
 
 /*
  * «Informazione utile» and «Non mostrare in calendario» (user's choices, 2026-11-17): two switches of the detail, the
@@ -53,7 +53,8 @@ function bench(change: 'info' | 'off') {
 /** An information in the Agenda: on its day, reduced, «info»; the arrow still opens it. */
 test('testAnInformationIsReducedWithInfo', async () => {
   renderWithSession(<AgendaView from="2026-11-05" days={1} onOpen={() => undefined} />, bench('info'));
-  const row = (await screen.findByText('Controllo backup')).closest('.item-row') as HTMLElement;
+  await screen.findAllByText('Controllo backup');
+  const row = inDays('Controllo backup')[0]!.closest('.item-row') as HTMLElement;
   const item = row.querySelector('.item')!;
   expect(item.classList.contains('reduced')).toBe(true);
   expect(item.classList.contains('info')).toBe(true);
@@ -72,7 +73,8 @@ test.each(['info', 'off'] as const)('testOutOfTheCalendar %s', async change => {
 /** Switched off the Calendar, it is still an ordinary row in the Agenda. */
 test('testOffCalendarStaysInTheAgenda', async () => {
   renderWithSession(<AgendaView from="2026-11-05" days={1} onOpen={() => undefined} />, bench('off'));
-  const item = (await screen.findByText('Controllo backup')).closest('.item')!;
+  await screen.findAllByText('Controllo backup');
+  const item = inDays('Controllo backup')[0]!.closest('.item')!;
   expect(item.classList.contains('info')).toBe(false);
 });
 

@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'vitest';
 import type { AgendaItem } from '@attivita/core';
 import { AgendaView, rowAlerted } from '../src/agenda/AgendaView.js';
 import { setActivityAlert } from '../src/groups/barPrefs.js';
-import { PIPPO, PLUTO, memorySession, renderWithSession } from './memory-session.js';
+import { PIPPO, PLUTO, inDays, memorySession, renderWithSession } from './memory-session.js';
 
 beforeEach(() => localStorage.clear());
 
@@ -37,7 +37,7 @@ test('testTheBellShowsAfterTheTitle', async () => {
   setActivityAlert(PIPPO, 'sal', { ...atStart, who: 'mine' });
   renderWithSession(<AgendaView onOpen={() => undefined} />, memorySession());
   await screen.findAllByText('Controllo backup');
-  const rings = (title: string) => screen.getAllByText(title).map(t => t.closest('.item')?.querySelector('.row-bell') !== null);
+  const rings = (title: string) => inDays(title).map(t => t.closest('.item')?.querySelector('.row-bell') !== null);
   expect(rings('Controllo backup').every(Boolean)).toBe(true);
   expect(rings('Stato avanzamento').some(Boolean)).toBe(false);
 });

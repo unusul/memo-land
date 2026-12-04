@@ -3,9 +3,9 @@ import { expect, test } from 'vitest';
 import { newActivity } from '@attivita/core';
 import { AgendaView } from '../src/agenda/AgendaView.js';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
-import { PIPPO, PLUTO, benchBackend, expandAgendaRows, memorySession, renderWithSession } from './memory-session.js';
+import { PIPPO, PLUTO, benchBackend, expandAgendaRows, inDays, memorySession, renderWithSession } from './memory-session.js';
 
-const rowOf = (title: string) => screen.getAllByText(title)[0]!.closest('.item') as HTMLElement;
+const rowOf = (title: string) => inDays(title)[0]!.closest('.item') as HTMLElement;
 
 /**
  * The bar on the left keeps the group's colour in its top two thirds; its bottom third says at a glance whether the

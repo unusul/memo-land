@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { newActivity } from '@attivita/core';
 import { AgendaView } from '../src/agenda/AgendaView.js';
@@ -29,11 +29,11 @@ test('testBadgesShowOnlyWhatNeedsYou', async () => {
 });
 
 test('testDraftsBadgeAndNoZeroCount', async () => {
-  // Pippo: one draft to sort; the proposal is pluto's, so nothing waits for pippo in the agenda.
+  // Pippo: one draft to sort; the proposal is pluto's. His backup series, never ticked, waits as overdue (2026-12-04).
   renderWithSession(<Shell />, memorySession(PIPPO));
   await screen.findByRole('heading', { name: 'Agenda' });
   expect(await badge('Io')).toBe('1');
-  expect(document.querySelector('.today-line .urgent')).toBeNull();
+  expect(document.querySelector('.today-line .urgent')?.textContent).toBe('1 scaduta');
   expect(screen.queryByText(/\(0\)/)).toBeNull();
 });
 
@@ -74,4 +74,25 @@ test('testOverdueDateReadsAsItalian', async () => {
   await s.primary.saveActivity({ ...due, props: { due: '2026-11-08' } }, null);
   renderWithSession(<AgendaView onOpen={() => undefined} />, s);
   expect(await screen.findByText(/scaduta l'8 nov/)).toBeTruthy();
+});
+
+/**
+ * A series assigned and not ticked is among «Scadute» with its last time gone by (user's choice, 2026-12-04); «Fatto»
+ * swiped on that row ticks that time, Tuesday 10 November, not Thursday's at 09:00 that «Fatto» without a time would
+ * take. Before, no series was overdue.
+ */
+test('testAnOverdueTimeOfASeriesIsTickedFromItsRow', async () => {
+  vi.setSystemTime(new Date(2026, 10, 12, 8, 0));
+  const s = memorySession(PIPPO);
+  renderWithSession(<AgendaView onOpen={() => undefined} />, s);
+  const list = await screen.findByRole('list', { name: 'Scadute' });
+  expect(within(list).getByText(/scaduta/).textContent).toMatch(/10 nov/);
+  const row = within(list).getByText('Controllo backup').closest('.swipe')!;
+  fireEvent.pointerDown(row, { clientX: 300, clientY: 300, pointerId: 1, pointerType: 'touch' });
+  fireEvent.pointerMove(row, { clientX: 375, clientY: 300, pointerId: 1, pointerType: 'touch' });
+  fireEvent.pointerMove(row, { clientX: 450, clientY: 300, pointerId: 1, pointerType: 'touch' });
+  fireEvent.pointerUp(row, { clientX: 450, clientY: 300, pointerId: 1, pointerType: 'touch' });
+  fireEvent.click(row);
+  await waitFor(async () => expect((await s.primary.getActivity('backup')).activity.history.at(-1)?.detail?.['key']).toBe('2026-11-10T09:00'));
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Scadute' })).toBeNull());
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/re
 import { expect, test } from 'vitest';
 import { AgendaView } from '../src/agenda/AgendaView.js';
 import { useWorkspace } from '../src/workspace/useWorkspace.js';
-import { PLUTO, memorySession, renderWithSession } from './memory-session.js';
+import { PLUTO, inDays, memorySession, renderWithSession } from './memory-session.js';
 
 test('testAgendaShowsCoverAndWaiting', async () => {
   renderWithSession(<AgendaView from="2026-11-02" days={14} onOpen={() => undefined} />, memorySession(PLUTO));
@@ -32,7 +32,8 @@ test('testConflictReloadsAndExplains', async () => {
 /** An event with an end says both times, «09:00–09:30»; one without says its start only (asked on 2026-11-16). */
 test('testTimedRowsShowTheirEnd', async () => {
   renderWithSession(<AgendaView from="2026-11-02" days={3} onOpen={() => undefined} />, memorySession());
-  const row = (await screen.findAllByText('Controllo backup'))[0]!.closest('.item-row') as HTMLElement;
+  await screen.findAllByText('Controllo backup');
+  const row = inDays('Controllo backup')[0]!.closest('.item-row') as HTMLElement;
   expect(row.querySelector('.time')?.textContent).toBe('09:00–09:30');
 });
 

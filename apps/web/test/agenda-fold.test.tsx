@@ -4,7 +4,7 @@ import { complete } from '@attivita/core';
 import { ActivityDetail } from '../src/activity/ActivityDetail.js';
 import { AgendaView, clearFolds } from '../src/agenda/AgendaView.js';
 import { reducedOf, rowSizeOf, setHighlights, setRowSize } from '../src/groups/barPrefs.js';
-import { PIPPO, benchBackend, fromMore, memorySession, openMore, renderWithSession } from './memory-session.js';
+import { PIPPO, benchBackend, fromMore, inDays, memorySession, openMore, renderWithSession } from './memory-session.js';
 
 /*
  * Rows reduced and expanded in the Agenda (user's choices, 2026-11-16 and 2026-11-17): in a group of two or three people
@@ -83,7 +83,7 @@ test('testTheDateReducesTheWholeDay', async () => {
   const count = await screen.findByRole('button', { name: '1 attività' });
   expect(count.closest('.day')!.querySelector('.item-row')).toBeNull();
   expect(screen.getByRole('button', { name: 'Espandi martedì 3 novembre' }).getAttribute('aria-expanded')).toBe('false');
-  expect(screen.getAllByText('Controllo backup')).toHaveLength(1);
+  expect(inDays('Controllo backup')).toHaveLength(1);
   fireEvent.click(count);
   const [again] = await rows();
   expect(reduced(again!)).toBe(false);

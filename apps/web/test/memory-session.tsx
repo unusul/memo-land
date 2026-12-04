@@ -36,6 +36,12 @@ export const benchActivities: Activity[] = [
   mk('doc', PLUTO, 'Aggiornare la documentazione', 'domain:altereos.com', { waitingFor: { condition: 'chiusura della ops 412' }, due: '2026-11-12' }),
 ];
 
+/**
+ * The texts of a title in the days, without the rows above them: since 2026-12-04 «Controllo backup», pippo's series
+ * never ticked, is also among «Scadute» with its last time gone by.
+ */
+export const inDays = (title: string): HTMLElement[] => screen.getAllByText(title).filter(t => !t.closest('.attention'));
+
 export function benchBackend(limits: Partial<EngineLimits> = {}): InMemoryBackend {
   const backend = new InMemoryBackend(limits);
   for (const g of groups) backend.groups.set(g.id, structuredClone(g));

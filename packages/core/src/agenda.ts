@@ -1,7 +1,7 @@
 import { nextDue } from './completion.js';
 import { asDateTime, isDateOnly } from './dates.js';
 import type { Group } from './groups.js';
-import { occurrencesBetween } from './occurrences.js';
+import { anchorOf, occurrencesBetween } from './occurrences.js';
 import type { Occurrence } from './occurrences.js';
 import { shapeOf } from './shape.js';
 import type { AccountId, Activity, GroupId, LocalDate, LocalDateTime, OccurrenceKey, Shape } from './types.js';
@@ -76,6 +76,8 @@ export interface Overdue {
   groupId: GroupId;
   /** The date it was due. */
   since: LocalDate;
+  /** The time of a series gone by and not done (2026-12-04), so a swipe ticks that one. */
+  key?: OccurrenceKey;
 }
 
 export interface Attention {
@@ -95,8 +97,8 @@ export interface Attention {
 export interface CoverAskRow { activity: Activity; groupId: GroupId; key: OccurrenceKey; by: AccountId }
 
 /**
- * What waits for the account: overdue tasks and proposals to answer. A calendar series is never overdue, its past
- * occurrences are events that went by; a series from completion is, once its next date has passed.
+ * What waits for the account: overdue tasks and proposals to answer. A series from completion is overdue once its next
+ * date has passed. An event, or a calendar series, only when it asks to be done (see `missedOf`).
  */
 export function needsAttention(sources: AgendaSource[], me: AccountId, today: LocalDate): Attention {
   const overdue: Overdue[] = [];
@@ -112,14 +114,39 @@ export function needsAttention(sources: AgendaSource[], me: AccountId, today: Lo
       for (const [key, o] of Object.entries(a.overrides)) {
         if (o.asked?.to === me && !o.asked.refused && key.slice(0, 10) >= today) coverAsks.push({ activity: a, groupId: group.id, key, by: o.asked.by });
       }
-      const since = dueDateOf(a, today);
-      if (since !== undefined && since < today && (asg === undefined || asg.assignee === me)) overdue.push({ activity: a, groupId: group.id, since });
+      const missed = missedOf(a, today);
+      if (missed && missed.since < today && (missed.assignee === undefined || missed.assignee === me)) overdue.push({ activity: a, groupId: group.id, since: missed.since, ...(missed.key && a.props.repeat ? { key: missed.key } : {}) });
     }
   }
   overdue.sort((x, y) => x.since.localeCompare(y.since));
   coverAsks.sort((x, y) => x.key.localeCompare(y.key));
   const count = new Set([...overdue, ...proposed].map(x => x.activity.id)).size + coverAsks.length;
   return { overdue, proposed, coverAsks, count };
+}
+
+interface Missed { since: LocalDate; assignee?: AccountId | undefined; key?: OccurrenceKey }
+
+/**
+ * A task's date gone by, or the last time gone by of an event or a calendar series that asks to be done: someone
+ * assigned, or a list in it (user's choices, 2026-12-04). Before, an event was never overdue, its past times being
+ * events that went by: that still holds for one asking nobody, as a dinner.
+ */
+function missedOf(a: Activity, today: LocalDate): Missed | undefined {
+  const due = dueDateOf(a, today);
+  if (due !== undefined) return { since: due, assignee: a.props.assignment?.assignee };
+  return asksToBeDone(a) ? lastTimeMissed(a, today) : undefined;
+}
+
+const asksToBeDone = (a: Activity): boolean => a.props.assignment !== undefined || (a.checklist?.items.length ?? 0) > 0;
+
+/** Only the last time gone by, while not done: a later one ticked takes the row away; a covered time is its coverer's. */
+function lastTimeMissed(a: Activity, today: LocalDate): Missed | undefined {
+  const anchor = anchorOf(a);
+  if (anchor === undefined) return undefined;
+  const past = occurrencesBetween(a, `${anchor.slice(0, 10)}T00:00`, `${today}T00:00`)
+    .filter(o => !o.skipped && o.movedTo === undefined && o.start.slice(0, 10) < today);
+  const last = past[past.length - 1];
+  return last && !last.done ? { since: last.start.slice(0, 10), assignee: last.assignee, key: last.key } : undefined;
 }
 
 function dueDateOf(a: Activity, today: LocalDate): LocalDate | undefined {
