@@ -98,7 +98,7 @@ test('testArrowsAndSwipeChangeMonth', async () => {
   const grid = await screen.findByRole('grid', { name: 'Novembre 2026' });
   expect(document.querySelector('.month-title')?.textContent).toBe('Novembre 2026');
   fireEvent.click(screen.getByRole('button', { name: 'Mese dopo' }));
-  expect(document.querySelector('.month-title')?.textContent).toBe('Dicembre 2026');
+  expect(document.querySelector('.month-name')?.textContent).toBe('Dicembre 2026');
   expect(screen.getByRole('grid', { name: 'Dicembre 2026' })).toBeTruthy();
   const g = screen.getByRole('grid');
   fireEvent.pointerDown(g, { clientX: 300, clientY: 300, pointerId: 1, pointerType: 'touch' });
@@ -109,6 +109,23 @@ test('testArrowsAndSwipeChangeMonth', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Mese prima' }));
   expect(screen.getByRole('grid', { name: 'Novembre 2026' })).toBeTruthy();
   expect(grid).toBeTruthy();
+});
+
+/**
+ * «Oggi» beside the arrows (user's request, 2026-12-07) goes back to today's month, and shows only away from it: in
+ * today's month it would do nothing.
+ */
+test('testTodayGoesBackToTodaysMonth', async () => {
+  setAgendaMode('month');
+  renderWithSession(<><TodayTitle current onClick={() => undefined} /><AgendaView onOpen={() => undefined} /></>, bench());
+  await screen.findByRole('grid', { name: 'Novembre 2026' });
+  expect(screen.queryByRole('button', { name: 'Oggi' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Mese dopo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Mese dopo' }));
+  expect(screen.getByRole('grid', { name: 'Gennaio 2027' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Oggi' }));
+  expect(screen.getByRole('grid', { name: 'Novembre 2026' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Oggi' })).toBeNull();
 });
 
 /** A tap on the month's name in the header goes back to the Agenda (user's choice, 2026-11-19): before, it did nothing. */

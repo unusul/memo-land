@@ -100,12 +100,15 @@ export function MonthView({ month, setMonth, days, kindOf, struck, onDay }: {
 /**
  * The month's name and its arrows, in the header while the Calendar is open (user's choice, 2026-11-17): first they sat
  * over the grid, under an empty header. A tap on the name goes back to the Agenda (2026-11-19), as the date does there.
+ * «Oggi» before the arrows (user's request, 2026-12-07) goes back to today's month; only away from it.
  */
 export function MonthTitle({ month, setMonth }: { month: string; setMonth(month: string): void }) {
+  const thisMonth = today().slice(0, 7);
   return (
     <div className="month-title">
       <button type="button" className="month-name" title="Torna all'Agenda" onClick={() => setAgendaMode('list')}>{monthLabel(month)}</button>
       <span className="month-arrows">
+        {month !== thisMonth && <button type="button" className="chip" onClick={() => setMonth(thisMonth)}>Oggi</button>}
         <button type="button" className="icon-choice small prev" aria-label="Mese prima" onClick={() => setMonth(shiftMonth(month, -1))}><Icon name="chevron" size={18} /></button>
         <button type="button" className="icon-choice small" aria-label="Mese dopo" onClick={() => setMonth(shiftMonth(month, 1))}><Icon name="chevron" size={18} /></button>
       </span>

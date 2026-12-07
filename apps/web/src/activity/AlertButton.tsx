@@ -58,6 +58,12 @@ export function alertBlock(hasStore: boolean, status: TelegramStatus | null | un
 }
 
 /**
+ * The time alerts are counted from: the start, else the due date. Without it the server sends nothing, so the bell
+ * is neither lit nor shown on a row (bug seen by the user, 2026-12-07: an activity whose date was taken away kept it).
+ */
+export const alertTimeOf = (a: Activity): string | undefined => a.props.schedule?.start ?? a.props.due;
+
+/**
  * The bell, on every activity (user's choices, 2026-11-18/19): a panel with the activity's alerts, up to five,
  * or the reason they cannot be set. The person's only, as «In evidenza»; lit when it has alerts. Alerts are only those
  * set here (2026-11-19): «Come in Impostazioni / Scelti qui / Nessuno» went with the switches of Impostazioni. Before,
@@ -71,7 +77,7 @@ export function AlertButton({ activity: a, me, open, setOpen }: { activity: Acti
   useBarPrefs();
   useBackLayer(open, () => close());
   useEscape(open, () => close());
-  const when = a.props.schedule?.start ?? a.props.due;
+  const when = alertTimeOf(a);
   const blocked = alertBlock(telegram !== undefined, status, when !== undefined, device === true, a.groupId === null);
   // A date without an hour: alerts on its day, at an hour chosen (2026-11-19).
   const dateOnly = (when?.length ?? 0) <= 10;
@@ -93,7 +99,7 @@ export function AlertButton({ activity: a, me, open, setOpen }: { activity: Acti
   const apply = (e: React.FormEvent) => { e.preventDefault(); if (draft) save(draft); close(); };
   return (
     <span className="attach">
-      <button type="button" className={`icon-choice small${list.length > 0 ? ' on' : ''}`} aria-label="Avvisi" aria-expanded={open}
+      <button type="button" className={`icon-choice small${list.length > 0 && when !== undefined ? ' on' : ''}`} aria-label="Avvisi" aria-expanded={open}
         title={`Avvisi: ${alertSummary(list)}`} onClick={() => setOpen(true)}>
         <Icon name="bell" size={18} />
       </button>

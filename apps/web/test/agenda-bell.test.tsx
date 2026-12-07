@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
+import { newActivity } from '@attivita/core';
 import type { AgendaItem } from '@attivita/core';
-import { AgendaView, rowAlerted } from '../src/agenda/AgendaView.js';
+import { AgendaView, activityAlerted, rowAlerted } from '../src/agenda/AgendaView.js';
 import { GroupPage } from '../src/groups/GroupPage.js';
 import { setActivityAlert } from '../src/groups/barPrefs.js';
 import { PIPPO, PLUTO, inDays, memorySession, renderWithSession } from './memory-session.js';
@@ -54,4 +55,16 @@ test('testTheBellShowsInTheGroupsPage', async () => {
   const row = async (title: string) => (await screen.findByText(title)).closest('.item')!;
   expect((await row('Controllo backup')).querySelector('.row-bell')).not.toBeNull();
   expect((await row('Stato avanzamento')).querySelector('.row-bell')).toBeNull();
+});
+
+/**
+ * No bell without a date (bug seen by the user, 2026-12-07): an activity whose date was taken away kept the alerts
+ * set before, and its row in the group's page showed the bell though the server sends nothing. The alerts stay saved:
+ * with a date again, the bell comes back.
+ */
+test('testNoBellWithoutADate', () => {
+  const idea = newActivity({ id: 'bot', accountId: PIPPO, title: 'Telegram bot', groupId: 'inv:developers' }, '2026-12-07T10:00:00Z');
+  setActivityAlert(PIPPO, 'bot', atStart);
+  expect(activityAlerted(idea, PIPPO)).toBe(false);
+  expect(activityAlerted({ ...idea, props: { ...idea.props, due: '2026-12-10' } }, PIPPO)).toBe(true);
 });

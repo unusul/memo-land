@@ -602,7 +602,7 @@ textarea { width: 100%; resize: vertical }
    title in the text's own colour after a thin bar of its group's (2026-11-19, as the Agenda's rows): before, dark
    10px titles on bands of colour, rounded tiles apart, «non si legge nulla». */
 .month-name { padding: 0; border: 0; background: none; color: var(--fg); font: 600 1.25rem/1.2 var(--display); cursor: pointer }
-.month-arrows { display: flex; gap: 6px }
+.month-arrows { display: flex; align-items: center; gap: 6px }
 .month-title .prev svg { transform: rotate(180deg) }
 .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; touch-action: pan-y }
 .month-grid .wd { padding: 2px 0 4px; font-size: .78rem; color: var(--muted); text-align: center }

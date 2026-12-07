@@ -8,6 +8,7 @@ import { alertsOf, highlightsOf, rowSizeOf, setHighlights, useBarPrefs } from '.
 import { NO_GENERAL } from '../telegram/alerts.js';
 import { setAgendaMode, setShownMonth, useAgendaMode, useShownMonth } from './agendaMode.js';
 import type { Activity, AgendaItem, Group, GroupKind, LocalDate } from '@attivita/core';
+import { alertTimeOf } from '../activity/AlertButton.js';
 import { addDays, dayParts, instantNow, today } from '../dates.js';
 import { errorText } from '../labels.js';
 import { useToast } from '../shell/toast.js';
@@ -241,9 +242,11 @@ export function rowAlerted(it: AgendaItem, me: string): boolean {
 
 /**
  * The bell of an activity's row in a group's page (user's request, 2026-12-04): a row there is the activity, not one
- * time of it, so «Per chi» looks at whose the activity is. Before, the bell showed in the Agenda only.
+ * time of it, so «Per chi» looks at whose the activity is. Before, the bell showed in the Agenda only. Not without a
+ * date (2026-12-07): the server sends nothing then.
  */
 export function activityAlerted(a: Activity, me: string): boolean {
+  if (alertTimeOf(a) === undefined) return false;
   const set = alertsOf(me)[a.id];
   return (alertListOf(set, NO_GENERAL) ?? []).length > 0 && alertGoesTo(set?.who, a.props.assignment?.assignee, me);
 }
